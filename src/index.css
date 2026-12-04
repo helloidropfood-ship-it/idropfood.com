@@ -223,6 +223,7 @@ a {
   font-family: var(--font-display);
   font-weight: 600;
   font-size: 0.95rem;
+  min-height: 44px;
   padding: 12px 24px;
   border-radius: var(--radius-md);
   border: none;
@@ -514,6 +515,10 @@ a {
 .menu-tab {
   flex: 1;
   text-align: center;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   padding: 12px 0;
   cursor: pointer;
   color: var(--text-secondary);
@@ -555,6 +560,7 @@ a {
   color: #fff;
   border: none;
   border-radius: 8px;
+  min-height: 44px;
   padding: 12px 16px;
   font-family: var(--font-sans);
   font-weight: 600;

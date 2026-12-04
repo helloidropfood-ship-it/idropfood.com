@@ -108,6 +108,12 @@ export const LandingPage = () => {
                 fontWeight: 600,
                 fontSize: '0.9rem',
                 cursor: 'pointer',
+                minHeight: '44px',
+                minWidth: '44px',
+                padding: '0 12px',
+                display: 'inline-flex',
+                alignItems: 'center',
+                justifyContent: 'center',
                 transition: 'color var(--transition-fast)'
               }}
               onMouseEnter={(e) => e.currentTarget.style.color = 'var(--text-primary)'}

@@ -4,10 +4,10 @@ export const FileUploader = ({
   label,
   value, // File object or URL
   onChange,
-  accept = 'image/*',
+  accept = 'image/*,application/pdf,.pdf',
   required = false,
   error,
-  helperText = 'Upload screenshot of your transaction receipt (JPEG, PNG)',
+  helperText = 'Upload receipt screenshot or PDF (JPEG, PNG, WEBP, PDF)',
   disabled = false,
   className = '',
   ...props
@@ -33,13 +33,13 @@ export const FileUploader = ({
       return;
     }
 
-    // Format Restrictions: JPG, JPEG, PNG, WEBP
-    const allowedTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'];
-    const allowedExtensions = ['jpg', 'jpeg', 'png', 'webp'];
-    const fileExt = file.name.split('.').pop().toLowerCase();
+    // Format Restrictions: JPG, JPEG, PNG, WEBP, PDF
+    const allowedTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp', 'application/pdf'];
+    const allowedExtensions = ['jpg', 'jpeg', 'png', 'webp', 'pdf'];
+    const fileExt = (file.name.split('.').pop() || '').toLowerCase();
 
     if (!allowedTypes.includes(file.type) && !allowedExtensions.includes(fileExt)) {
-      setLocalError('Only JPG, JPEG, PNG, and WEBP image files are allowed.');
+      setLocalError('Only JPG, JPEG, PNG, WEBP, and PDF files are allowed.');
       onChange(null);
       setPreviewUrl('');
       if (fileInputRef.current) fileInputRef.current.value = '';
@@ -47,7 +47,11 @@ export const FileUploader = ({
     }
 
     onChange(file);
-    setPreviewUrl(URL.createObjectURL(file));
+    if (file.type === 'application/pdf' || fileExt === 'pdf') {
+      setPreviewUrl(`pdf:${file.name}`);
+    } else {
+      setPreviewUrl(URL.createObjectURL(file));
+    }
   };
 
   const handleFileChange = (e) => {
@@ -132,17 +136,34 @@ export const FileUploader = ({
 
         {previewUrl ? (
           <div style={{ position: 'relative', width: '100%', maxWidth: '240px' }}>
-            <img
-              src={previewUrl}
-              alt="Receipt Preview"
-              style={{
-                width: '100%',
-                maxHeight: '160px',
-                objectFit: 'contain',
-                borderRadius: 'var(--radius-sm)',
-                border: '1px solid rgba(255, 255, 255, 0.1)'
-              }}
-            />
+            {previewUrl.startsWith('pdf:') ? (
+              <div
+                style={{
+                  padding: '20px 16px',
+                  borderRadius: 'var(--radius-sm)',
+                  border: '1px solid rgba(255, 255, 255, 0.1)',
+                  background: 'rgba(99, 102, 241, 0.08)',
+                  color: 'var(--text-primary)',
+                  fontSize: '0.85rem',
+                  fontWeight: 600,
+                  wordBreak: 'break-word'
+                }}
+              >
+                📄 {previewUrl.slice(4)}
+              </div>
+            ) : (
+              <img
+                src={previewUrl}
+                alt="Receipt Preview"
+                style={{
+                  width: '100%',
+                  maxHeight: '160px',
+                  objectFit: 'contain',
+                  borderRadius: 'var(--radius-sm)',
+                  border: '1px solid rgba(255, 255, 255, 0.1)'
+                }}
+              />
+            )}
             {!disabled && (
               <button
                 type="button"

@@ -48,6 +48,14 @@ serve(async (req: Request) => {
 
     const expectedAmount = purchaseData.plans?.price || record.submitted_amount;
 
+    // Skip AI verification for PDF receipts and leave in manual review
+    if (record.proof_image_url.split('?')[0].toLowerCase().endsWith('.pdf')) {
+      return new Response(
+        JSON.stringify({ success: true, skipped: true, reason: 'PDF receipt routed to manual review' }),
+        { headers: { "Content-Type": "application/json" }, status: 200 }
+      );
+    }
+
     // 4. Download image from storage
     const { data: fileData, error: downloadError } = await supabase.storage
       .from('payment_proofs')
@@ -55,6 +63,13 @@ serve(async (req: Request) => {
 
     if (downloadError || !fileData) {
       throw new Error(`Failed to download proof image: ${downloadError?.message}`);
+    }
+
+    if (fileData.type === 'application/pdf') {
+      return new Response(
+        JSON.stringify({ success: true, skipped: true, reason: 'PDF receipt routed to manual review' }),
+        { headers: { "Content-Type": "application/json" }, status: 200 }
+      );
     }
 
     // Convert Blob to Base64 safely

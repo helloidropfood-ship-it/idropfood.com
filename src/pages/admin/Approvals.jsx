@@ -95,25 +95,68 @@ export const Approvals = () => {
                     alignItems: 'start'
                   }}
                 >
-                  {/* Receipt image thumbnail */}
+                  {/* Receipt preview (image or PDF) */}
                   <div>
                     <span style={{ fontSize: '0.78rem', color: 'var(--text-secondary)', fontWeight: 600, display: 'block', marginBottom: '8px' }}>
                       Payment Receipt Preview
                     </span>
-                    <img
-                      src={proof.signed_proof_url || proof.proof_image_url}
-                      alt="Receipt Screenshot"
-                      onClick={() => setZoomUrl(proof.signed_proof_url || proof.proof_image_url)}
-                      style={{
-                        width: '120px',
-                        height: '160px',
-                        objectFit: 'contain',
-                        borderRadius: 'var(--radius-sm)',
-                        border: '1px solid var(--border-color)',
-                        cursor: 'zoom-in',
-                        background: '#060709'
-                      }}
-                    />
+                    {((proof.proof_image_url || proof.signed_proof_url || '').split('?')[0].toLowerCase().endsWith('.pdf')) ? (
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                        <button
+                          type="button"
+                          onClick={() => setZoomUrl(proof.signed_proof_url || proof.proof_image_url)}
+                          style={{
+                            width: '120px',
+                            minHeight: '120px',
+                            borderRadius: 'var(--radius-sm)',
+                            border: '1px solid var(--border-color)',
+                            background: '#060709',
+                            color: 'var(--text-primary)',
+                            cursor: 'pointer',
+                            display: 'flex',
+                            flexDirection: 'column',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            gap: '6px',
+                            fontSize: '0.82rem',
+                            fontWeight: 600
+                          }}
+                        >
+                          <span style={{ fontSize: '1.6rem' }}>📄</span>
+                          <span>PDF Receipt</span>
+                        </button>
+                        <a
+                          href={proof.signed_proof_url || proof.proof_image_url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          style={{
+                            fontSize: '0.78rem',
+                            color: 'var(--primary-light)',
+                            textDecoration: 'underline',
+                            minHeight: '44px',
+                            display: 'inline-flex',
+                            alignItems: 'center'
+                          }}
+                        >
+                          Open PDF ↗
+                        </a>
+                      </div>
+                    ) : (
+                      <img
+                        src={proof.signed_proof_url || proof.proof_image_url}
+                        alt="Receipt Screenshot"
+                        onClick={() => setZoomUrl(proof.signed_proof_url || proof.proof_image_url)}
+                        style={{
+                          width: '120px',
+                          height: '160px',
+                          objectFit: 'contain',
+                          borderRadius: 'var(--radius-sm)',
+                          border: '1px solid var(--border-color)',
+                          cursor: 'zoom-in',
+                          background: '#060709'
+                        }}
+                      />
+                    )}
                     <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)', display: 'block', marginTop: '4px' }}>
                       🔍 Click to inspect detail
                     </span>
@@ -326,16 +369,50 @@ export const Approvals = () => {
           }}
           onClick={() => setZoomUrl('')}
         >
-          <img
-            src={zoomUrl}
-            alt="Enlarged Receipt"
-            style={{
-              maxWidth: '100%',
-              maxHeight: '100%',
-              objectFit: 'contain',
-              borderRadius: 'var(--radius-md)'
-            }}
-          />
+          {zoomUrl.split('?')[0].toLowerCase().endsWith('.pdf') ? (
+            <div
+              onClick={(e) => e.stopPropagation()}
+              style={{
+                width: '90vw',
+                height: '85vh',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '12px',
+                alignItems: 'center'
+              }}
+            >
+              <iframe
+                src={zoomUrl}
+                title="PDF Receipt"
+                style={{
+                  width: '100%',
+                  height: '100%',
+                  border: 'none',
+                  borderRadius: 'var(--radius-md)',
+                  background: '#fff'
+                }}
+              />
+              <a
+                href={zoomUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                style={{ color: 'white', textDecoration: 'underline', minHeight: '44px', display: 'inline-flex', alignItems: 'center' }}
+              >
+                Open PDF in new tab ↗
+              </a>
+            </div>
+          ) : (
+            <img
+              src={zoomUrl}
+              alt="Enlarged Receipt"
+              style={{
+                maxWidth: '100%',
+                maxHeight: '100%',
+                objectFit: 'contain',
+                borderRadius: 'var(--radius-md)'
+              }}
+            />
+          )}
         </div>
       )}
     </div>
