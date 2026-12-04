@@ -1,15 +1,12 @@
 import React, { useState, useEffect, createContext } from 'react';
 import { supabase } from '../lib/supabaseClient';
 import { AppDataContext } from './AppDataContext';
+import { getKarachiTodayKey } from '../utils/dateKarachi';
 
 export const SupabaseDataContext = createContext();
 
-// Helper to get YYYY-MM-DD in local timezone (avoiding UTC shift)
-const getLocalDateString = () => {
-  const d = new Date();
-  d.setMinutes(d.getMinutes() - d.getTimezoneOffset());
-  return d.toISOString().split('T')[0];
-};
+// Helper to get YYYY-MM-DD in Asia/Karachi
+const getLocalDateString = () => getKarachiTodayKey();
 
 export const SupabaseDataProvider = ({ children }) => {
   // 1. Core State
@@ -350,7 +347,7 @@ export const SupabaseDataProvider = ({ children }) => {
     const { error } = await supabase.auth.signInWithOtp({
       email,
       options: {
-        emailRedirectTo: window.location.origin + '/auth'
+        emailRedirectTo: window.location.origin + '/dashboard'
       }
     });
     if (error) throw error;
@@ -516,7 +513,7 @@ export const SupabaseDataProvider = ({ children }) => {
     return purchase;
   };
 
-  // Upload a receipt for an existing purchase that is pending_payment (failed initial upload)
+  // Upload a receipt for an existing purchase that is pending_payment or rejected
   const uploadPendingProof = async (purchaseId, receiptFile, submittedAmount, paymentMethod) => {
     if (!currentUser) throw new Error('No user logged in.');
 
@@ -532,27 +529,16 @@ export const SupabaseDataProvider = ({ children }) => {
 
     if (uploadErr) throw new Error(`File upload failed: ${uploadErr.message}`);
 
-    // Step 2: Insert proof row
-    const { error: proofErr } = await supabase
-      .from('payment_proofs')
-      .insert({
-        purchase_id: purchaseId,
-        proof_image_url: filePath,
-        payment_method: paymentMethod,
-        submitted_amount: parseFloat(submittedAmount),
-        transaction_reference: `REF-${Math.floor(100000 + Math.random() * 900000)}`,
-        status: 'pending'
-      });
+    // Step 2: Replace proof and reset purchase status to proof_uploaded via RLS-safe RPC
+    const { error: rpcErr } = await supabase.rpc('resubmit_payment_proof', {
+      p_purchase_id: purchaseId,
+      p_proof_image_url: filePath,
+      p_payment_method: paymentMethod,
+      p_submitted_amount: parseFloat(submittedAmount),
+      p_transaction_reference: `REF-${Math.floor(100000 + Math.random() * 900000)}`
+    });
 
-    if (proofErr) throw new Error(`Proof registration failed: ${proofErr.message}`);
-
-    // Step 3: Update purchase status
-    const { error: updateErr } = await supabase
-      .from('purchases')
-      .update({ payment_status: 'proof_uploaded' })
-      .eq('id', purchaseId);
-
-    if (updateErr) throw new Error(`Purchase update failed: ${updateErr.message}`);
+    if (rpcErr) throw new Error(`Proof resubmission failed: ${rpcErr.message}`);
 
     await fetchUserData(currentUser);
   };
@@ -635,6 +621,17 @@ export const SupabaseDataProvider = ({ children }) => {
     if (!data) {
       throw new Error("Failed to mark booking delivered. Ensure the cutoff time has passed and the booking is locked.");
     }
+    if (currentAdmin) {
+      await fetchAdminData(currentAdmin);
+    }
+    return data;
+  };
+
+  const markWhatsAppSent = async (bookingId) => {
+    const { data, error } = await supabase.rpc('mark_whatsapp_sent', {
+      p_booking_id: bookingId
+    });
+    if (error) throw error;
     if (currentAdmin) {
       await fetchAdminData(currentAdmin);
     }
@@ -983,6 +980,7 @@ export const SupabaseDataProvider = ({ children }) => {
         rejectPurchase,
         markBookingDelivered,
         markBookingMissed,
+        markWhatsAppSent,
         createDropWindow,
         createDropWindowsBatch,
         updateDropWindow,

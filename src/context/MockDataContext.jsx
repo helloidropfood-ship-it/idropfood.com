@@ -592,6 +592,16 @@ export const MockDataProvider = ({ children }) => {
     }
   };
 
+  const markWhatsAppSent = (bookingId) => {
+    const updatedBookings = bookings.map(b =>
+      b.id === bookingId
+        ? { ...b, whatsapp_sent_at: new Date().toISOString(), whatsapp_sent_by: currentAdmin?.id || 'admin-1' }
+        : b
+    );
+    setBookings(updatedBookings);
+    localSet('bookings', updatedBookings);
+  };
+
   const markBookingMissed = (bookingId) => {
     const booking = bookings.find(b => b.id === bookingId);
     if (!booking) return;
@@ -778,6 +788,7 @@ export const MockDataProvider = ({ children }) => {
         cancelBookingBeforeCutoff,
         markBookingDelivered,
         markBookingMissed,
+        markWhatsAppSent,
         createDropWindow,
         createDropWindowsBatch,
         updateDropWindow,

@@ -4,6 +4,14 @@ import Card from '../../components/Card';
 import Button from '../../components/Button';
 import FormInput from '../../components/FormInput';
 import StatusPill from '../../components/StatusPill';
+import { getKarachiTodayKey } from '../../utils/dateKarachi';
+
+const formatWhatsAppPhone = (rawPhone) => {
+  const digits = (rawPhone || '').replace(/\D/g, '');
+  if (!digits) return '';
+  if (digits.startsWith('0')) return `92${digits.slice(1)}`;
+  return digits;
+};
 
 export const Operations = () => {
   const {
@@ -12,7 +20,8 @@ export const Operations = () => {
     menuItems,
     bookings,
     markBookingDelivered,
-    markBookingMissed
+    markBookingMissed,
+    markWhatsAppSent
   } = useMockData();
 
   const handleMarkDelivered = async (bookingId) => {
@@ -31,8 +40,25 @@ export const Operations = () => {
     }
   };
 
-  // Filter state
-  const [selectedDate, setSelectedDate] = useState(new Date().toISOString().split('T')[0]);
+  const handleSendWhatsApp = async (book) => {
+    const waPhone = formatWhatsAppPhone(book.user?.phone);
+    if (!waPhone) {
+      alert('Customer phone number is missing or invalid.');
+      return;
+    }
+    const text = encodeURIComponent('Your iDropFood meal has been dropped at your lobby desk. Enjoy!');
+    window.open(`https://wa.me/${waPhone}?text=${text}`, '_blank', 'noopener,noreferrer');
+    try {
+      if (markWhatsAppSent) {
+        await markWhatsAppSent(book.id);
+      }
+    } catch (err) {
+      alert(err.message || 'Opened WhatsApp, but failed to log sent timestamp.');
+    }
+  };
+
+  // Filter state (Asia/Karachi)
+  const [selectedDate, setSelectedDate] = useState(() => getKarachiTodayKey());
   const [selectedShift, setSelectedShift] = useState('all'); // all, 'Day Drop', 'Night Drop'
   const [groupByFloor, setGroupByFloor] = useState(true);
 
@@ -299,6 +325,31 @@ export const Operations = () => {
                                 Missed
                               </button>
                             </>
+                          ) : book.status === 'delivered' ? (
+                            <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                              <button
+                                type="button"
+                                onClick={() => handleSendWhatsApp(book)}
+                                style={{
+                                  background: 'rgba(16, 185, 129, 0.12)',
+                                  border: '1px solid rgba(16, 185, 129, 0.35)',
+                                  color: 'var(--success)',
+                                  minHeight: '44px',
+                                  padding: '8px 12px',
+                                  borderRadius: 'var(--radius-sm)',
+                                  fontSize: '0.78rem',
+                                  cursor: 'pointer',
+                                  fontWeight: 600
+                                }}
+                              >
+                                {book.whatsapp_sent_at ? 'WhatsApp Sent ✓ (Resend)' : 'Send WhatsApp'}
+                              </button>
+                              {book.whatsapp_sent_at && (
+                                <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>
+                                  Sent {new Date(book.whatsapp_sent_at).toLocaleTimeString('en-US', { timeZone: 'Asia/Karachi', hour: '2-digit', minute: '2-digit' })}
+                                </span>
+                              )}
+                            </div>
                           ) : (
                             <span style={{ fontSize: '0.78rem', color: 'var(--text-muted)', fontStyle: 'italic' }}>
                               Finalized

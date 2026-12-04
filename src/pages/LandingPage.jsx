@@ -1,13 +1,29 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useMockData } from '../context/AppDataContext';
 import Button from '../components/Button';
 import Card from '../components/Card';
 import Badge from '../components/Badge';
+import { formatKarachiDateLabel } from '../utils/dateKarachi';
 
 export const LandingPage = () => {
   const navigate = useNavigate();
-  const { plans, dropWindows, menuItems, paymentSettings, fixedDropWindows = [] } = useMockData();
+  const { plans, dropWindows, menuItems, paymentSettings, fixedDropWindows = [], currentUser, currentAdmin } = useMockData();
+
+  useEffect(() => {
+    const hasAuthParams = window.location.hash.includes('access_token=') || window.location.search.includes('code=');
+    if (!hasAuthParams) return;
+    if (currentAdmin) {
+      window.history.replaceState({}, document.title, window.location.pathname);
+      navigate('/admin/overview', { replace: true });
+    } else if (currentUser?.needsProfile) {
+      window.history.replaceState({}, document.title, window.location.pathname);
+      navigate('/auth', { replace: true });
+    } else if (currentUser) {
+      window.history.replaceState({}, document.title, window.location.pathname);
+      navigate('/dashboard', { replace: true });
+    }
+  }, [currentUser, currentAdmin, navigate]);
 
   // Get active plans
   const activePlans = plans.filter(p => p.active);
@@ -41,7 +57,7 @@ export const LandingPage = () => {
 
     return dates.map(d => ({
       date: d,
-      displayDate: new Date(d).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }),
+      displayDate: formatKarachiDateLabel(d),
       drops: dateMap[d]
     }));
   };

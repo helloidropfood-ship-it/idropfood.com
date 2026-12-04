@@ -9,12 +9,21 @@ import FileUploader from '../components/FileUploader';
 import CalendarCard from '../components/CalendarCard';
 import StatusPill from '../components/StatusPill';
 import Modal from '../components/Modal';
+import {
+  getKarachiWeekStartKey,
+  addDaysToDateKey,
+  getKarachiDayIndex,
+  formatKarachiDateLabel,
+  toKarachiDateKey
+} from '../utils/dateKarachi';
 
 export const Dashboard = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const {
     currentUser,
+    currentAdmin,
+    loading,
     logoutCustomer,
     plans,
     purchases,
@@ -28,12 +37,21 @@ export const Dashboard = () => {
     cancelBookingBeforeCutoff
   } = useMockData();
 
-  // Redirect if not logged in
+  // Redirect based on auth state (wait for initial session check when landing from magic link)
   useEffect(() => {
-    if (!currentUser) {
-      navigate('/auth');
+    if (loading) return;
+    const hasAuthParams = window.location.hash.includes('access_token=') || window.location.search.includes('code=');
+    if (hasAuthParams && (currentUser || currentAdmin)) {
+      window.history.replaceState({}, document.title, window.location.pathname);
     }
-  }, [currentUser, navigate]);
+    if (currentAdmin) {
+      navigate('/admin/overview', { replace: true });
+    } else if (!currentUser) {
+      navigate('/auth', { replace: true });
+    } else if (currentUser.needsProfile) {
+      navigate('/auth', { replace: true });
+    }
+  }, [currentUser, currentAdmin, loading, navigate]);
 
   // UI Modals / Form states
   const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
@@ -57,29 +75,17 @@ export const Dashboard = () => {
   const [retryError, setRetryError] = useState('');
   const [loadingRetry, setLoadingRetry] = useState(false);
 
-  // Weekly Menu Gallery states
-  const [currentWeekStart, setCurrentWeekStart] = useState(() => {
-    const d = new Date();
-    d.setHours(0, 0, 0, 0);
-    const day = d.getDay();
-    const diff = d.getDate() - day + (day === 0 ? -6 : 1); // Monday is start of week
-    return new Date(d.setDate(diff));
-  });
-  const [selectedDayIndex, setSelectedDayIndex] = useState(() => {
-    const d = new Date();
-    return d.getDay() === 0 ? 6 : d.getDay() - 1; // 0=Mon, 6=Sun
-  });
+  // Weekly Menu Gallery states (Asia/Karachi)
+  const [currentWeekStart, setCurrentWeekStart] = useState(() => getKarachiWeekStartKey());
+  const [selectedDayIndex, setSelectedDayIndex] = useState(() => getKarachiDayIndex());
+  const [schedulingWindowId, setSchedulingWindowId] = useState(null);
 
   const handlePrevWeek = () => {
-    const prev = new Date(currentWeekStart);
-    prev.setDate(prev.getDate() - 7);
-    setCurrentWeekStart(prev);
+    setCurrentWeekStart(prev => addDaysToDateKey(prev, -7));
   };
 
   const handleNextWeek = () => {
-    const next = new Date(currentWeekStart);
-    next.setDate(next.getDate() + 7);
-    setCurrentWeekStart(next);
+    setCurrentWeekStart(prev => addDaysToDateKey(prev, 7));
   };
 
   const handleOpenRetryUpload = (purchase) => {
@@ -94,8 +100,9 @@ export const Dashboard = () => {
 
   const handleRetrySubmit = async (e) => {
     e.preventDefault();
+    if (loadingRetry) return;
     if (!retryFile) {
-      setRetryError('Please upload a screenshot of your payment receipt.');
+      setRetryError('Please upload a screenshot or PDF of your payment receipt.');
       return;
     }
     setRetryError('');
@@ -197,18 +204,24 @@ export const Dashboard = () => {
   };
 
   const handleScheduleClick = async (windowId) => {
+    if (schedulingWindowId) return;
     if (activeCredits <= 0) {
       setCheckoutError('No remaining credits. Select a pack to top up.');
       setTimeout(() => setCheckoutError(''), 4000);
       return;
     }
 
-    const res = await scheduleBooking(currentUser.id, windowId);
-    if (!res.success) {
-      alert(res.message);
-    } else {
-      setSuccessMessage('Meal scheduled successfully!');
-      setTimeout(() => setSuccessMessage(''), 3000);
+    setSchedulingWindowId(windowId);
+    try {
+      const res = await scheduleBooking(currentUser.id, windowId);
+      if (!res.success) {
+        alert(res.message);
+      } else {
+        setSuccessMessage('Meal scheduled successfully!');
+        setTimeout(() => setSuccessMessage(''), 3000);
+      }
+    } finally {
+      setSchedulingWindowId(null);
     }
   };
 
@@ -420,7 +433,7 @@ export const Dashboard = () => {
                       >
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                           <span style={{ fontSize: '0.82rem', fontWeight: 700, color: 'var(--accent)' }}>
-                            {win ? new Date(win.date).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }) : ''}
+                            {win ? formatKarachiDateLabel(win.date) : ''}
                           </span>
                           <StatusPill status={isPastCutoff ? 'locked' : book.status} />
                         </div>
@@ -476,31 +489,41 @@ export const Dashboard = () => {
                           >
                             <div>
                               <span style={{ fontWeight: 600 }}>{plan ? plan.name : 'Pack'}</span>
-                              <p style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>{new Date(pur.created_at).toLocaleDateString()}</p>
+                              <p style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>
+                                {formatKarachiDateLabel(pur.created_at, { year: 'numeric', month: 'short', day: 'numeric' })}
+                              </p>
+                              {pur.payment_status === 'rejected' && pur.admin_notes && (
+                                <p style={{ fontSize: '0.74rem', color: 'var(--error)', marginTop: '4px', lineHeight: '1.35' }}>
+                                  Reason: {pur.admin_notes}
+                                </p>
+                              )}
                             </div>
                             <div style={{ textAlign: 'right' }}>
                               <span style={{ fontWeight: 600 }}>Rs. {plan?.price.toLocaleString()}</span>
                               <div>
                                 <StatusPill status={pur.payment_status} />
                               </div>
-                              {pur.payment_status === 'pending_payment' && (
+                              {['pending_payment', 'rejected'].includes(pur.payment_status) && (
                                 <button
                                   type="button"
                                   onClick={() => handleOpenRetryUpload(pur)}
                                   style={{
-                                    background: 'rgba(245, 158, 11, 0.1)',
-                                    border: '1px solid rgba(245, 158, 11, 0.3)',
+                                    background: 'rgba(245, 158, 11, 0.12)',
+                                    border: '1px solid rgba(245, 158, 11, 0.35)',
                                     color: 'var(--accent)',
-                                    fontSize: '0.72rem',
-                                    padding: '3px 8px',
+                                    fontSize: '0.75rem',
+                                    minHeight: '44px',
+                                    padding: '8px 12px',
                                     borderRadius: 'var(--radius-sm)',
                                     cursor: 'pointer',
-                                    marginTop: '4px',
+                                    marginTop: '6px',
                                     fontWeight: 600,
-                                    display: 'inline-block'
+                                    display: 'inline-flex',
+                                    alignItems: 'center',
+                                    justifyContent: 'center'
                                   }}
                                 >
-                                  Retry Upload
+                                  Upload new receipt
                                 </button>
                               )}
                             </div>
@@ -615,16 +638,14 @@ export const Dashboard = () => {
             {['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'].map((dayName, idx) => {
               const isActive = selectedDayIndex === idx;
               
-              // Calculate specific date for the tab
-              const tabDate = new Date(currentWeekStart);
-              tabDate.setDate(tabDate.getDate() + idx);
-              const dateText = tabDate.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+              // Calculate specific date key in Asia/Karachi for the tab
+              const dateStr = addDaysToDateKey(currentWeekStart, idx);
+              const dateText = formatKarachiDateLabel(dateStr, { month: 'short', day: 'numeric' });
               
-              // Check if user has a booking on this date
-              const dateStr = tabDate.toISOString().split('T')[0];
+              // Check if user has a booking on this Karachi date
               const hasBooking = userBookings.some(b => {
                 const win = dropWindows.find(w => w.id === b.drop_window_id);
-                return win && win.date === dateStr && ['scheduled', 'locked', 'delivered', 'missed'].includes(b.status);
+                return win && toKarachiDateKey(win.date) === dateStr && ['scheduled', 'locked', 'delivered', 'missed'].includes(b.status);
               });
 
               return (
@@ -667,10 +688,8 @@ export const Dashboard = () => {
           {/* Meal Cards Grid for Selected Day (Booked Only) */}
           <div className="u-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 260px), 1fr))', gap: '24px' }}>
             {(() => {
-              // Calculate the actual date for the selected day tab (currentWeekStart is a Monday)
-              const selectedDate = new Date(currentWeekStart);
-              selectedDate.setDate(selectedDate.getDate() + selectedDayIndex);
-              const dateStr = selectedDate.toISOString().split('T')[0];
+              // Calculate the actual Karachi date key for the selected day tab (currentWeekStart is Monday)
+              const dateStr = addDaysToDateKey(currentWeekStart, selectedDayIndex);
 
               const wins = (groupedWindows[dateStr] || []).filter(win => {
                 return userBookings.some(b => b.drop_window_id === win.id && ['scheduled', 'locked', 'delivered', 'missed'].includes(b.status));
@@ -768,18 +787,16 @@ export const Dashboard = () => {
               }
 
               return availableList.map(win => {
-                const dateStr = win.date;
-                const anyDayBooking = userBookings.filter(b => {
-                   const w = dropWindows.find(dw => dw.id === b.drop_window_id);
-                   return w && w.date === dateStr && ['scheduled', 'locked', 'delivered', 'missed'].includes(b.status);
-                });
+                const sameWindowBooked = userBookings.some(
+                  b => b.drop_window_id === win.id && ['scheduled', 'locked', 'delivered', 'missed'].includes(b.status)
+                );
 
                 const remaining = win.capacity - win.booked_count;
                 const isFull = remaining <= 0;
                 const isSelectable = !isFull;
                 
                 const menu = (Array.isArray(win.menu_item) && win.menu_item.length > 0 ? win.menu_item[0] : win.menu_item) || menuItems.find(m => m.drop_window_id === win.id);
-                const displayDate = new Date(win.date).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+                const displayDate = formatKarachiDateLabel(win.date);
 
                 return (
                   <div key={win.id} className="meal-gallery-card" style={{ position: 'relative' }}>
@@ -821,16 +838,16 @@ export const Dashboard = () => {
                     <div style={{ marginTop: '12px' }}>
                       <button 
                         className="btn-gradient-gold-blue"
-                        disabled={!isSelectable || anyDayBooking.length > 0 || activeCredits <= 0}
+                        disabled={!isSelectable || sameWindowBooked || activeCredits <= 0 || schedulingWindowId === win.id}
                         onClick={() => {
-                          if (anyDayBooking.length > 0) {
-                            alert("You already have a scheduled drop for this day.");
+                          if (sameWindowBooked) {
+                            alert("You already have a booking for this window.");
                             return;
                           }
                           handleScheduleClick(win.id);
                         }}
                       >
-                        {isFull ? 'Sold Out' : 'Add to Schedule'}
+                        {isFull ? 'Sold Out' : sameWindowBooked ? 'Already Scheduled' : schedulingWindowId === win.id ? 'Scheduling...' : 'Add to Schedule'}
                       </button>
                     </div>
                   </div>
@@ -960,7 +977,7 @@ export const Dashboard = () => {
                       }}
                     >
                       <div style={{ fontSize: '0.68rem', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase' }}>
-                        {new Date(win.date).toLocaleDateString('en-US', { weekday: 'short', day: 'numeric' })}
+                        {formatKarachiDateLabel(win.date, { weekday: 'short', day: 'numeric' })}
                       </div>
                       <div style={{ fontSize: '0.8rem', fontWeight: 600, color: 'var(--text-primary)', margin: '2px 0' }}>
                         {win.window_name}

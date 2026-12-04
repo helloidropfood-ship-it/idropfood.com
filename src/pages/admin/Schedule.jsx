@@ -4,6 +4,7 @@ import Card from '../../components/Card';
 import Button from '../../components/Button';
 import FormInput from '../../components/FormInput';
 import Badge from '../../components/Badge';
+import { getKarachiTodayKey, formatKarachiDateLabel } from '../../utils/dateKarachi';
 
 export const Schedule = () => {
   const { 
@@ -281,8 +282,8 @@ export const Schedule = () => {
           {days.map((dateObj, idx) => {
             if (!dateObj) return <div key={`empty-${idx}`} />;
             
-            const dateStr = dateObj.toISOString().split('T')[0];
-            const isToday = dateStr === today.toISOString().split('T')[0];
+            const dateStr = `${dateObj.getFullYear()}-${String(dateObj.getMonth() + 1).padStart(2, '0')}-${String(dateObj.getDate()).padStart(2, '0')}`;
+            const isToday = dateStr === getKarachiTodayKey();
             const dayDrops = dropWindows.filter(w => w.date === dateStr);
             
             return (
@@ -355,7 +356,7 @@ export const Schedule = () => {
           <div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
               <span style={{ fontSize: '1rem', fontWeight: 700, color: 'var(--text-primary)' }}>
-                {new Date(win.date).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })}
+                {formatKarachiDateLabel(win.date)}
               </span>
               <Badge variant={win.window_name === 'Day Drop' ? 'primary' : 'accent'} outline>{win.window_name}</Badge>
               {!win.active && <Badge variant="secondary">Disabled</Badge>}
