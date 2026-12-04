@@ -301,7 +301,7 @@ export const LandingPage = () => {
             {
               num: 1,
               title: "Select Package",
-              desc: "Choose from a launch Trial Drop (1 meal) or subscription credit packs (3, 8, or 16 meals per month). Flexible options, no long-term commitments.",
+              desc: "Choose a monthly credit pack: Lite (3 meals), Core (8 meals) or Full (16 meals). Buy once, then plan your drops day by day.",
               color: "var(--primary)",
               colorHex: "99, 102, 241",
               icon: <path d="M21 16.5c0 .38-.21.71-.53.88l-7.9 4.44c-.16.12-.36.18-.57.18-.21 0-.41-.06-.57-.18l-7.9-4.44A.991.991 0 0 1 3 16.5v-9c0-.38.21-.71.53-.88l7.9-4.44c.16-.12.36-.18.57-.18.21 0 .41.06.57.18l7.9 4.44c.32.17.53.5.53.88v9zM12 4.15L6.04 7.5 12 10.85l5.96-3.35L12 4.15zM5 15.91l6 3.38v-6.71L5 9.21v6.7zm14 0v-6.7l-6 3.38v6.71l6-3.39z"/>
@@ -590,9 +590,7 @@ export const LandingPage = () => {
           >
             {activePlans
               .sort((a, b) => a.display_order - b.display_order)
-              .map((plan, idx) => {
-                const isTrial = plan.id === 'plan-trial';
-                return (
+              .map((plan, idx) => (
                   <div
                     key={plan.id}
                     className={`glass-card animate-slide-up delay-${Math.min(idx + 1, 5)}00`}
@@ -601,32 +599,30 @@ export const LandingPage = () => {
                       display: 'flex',
                       flexDirection: 'column',
                       justifyContent: 'space-between',
-                      border: isTrial ? '1px solid var(--border-color)' : '2px solid rgba(99, 102, 241, 0.25)',
+                      border: '2px solid rgba(99, 102, 241, 0.25)',
                       borderRadius: 'var(--radius-lg)',
-                      background: isTrial ? 'var(--bg-surface)' : 'rgba(18, 20, 26, 0.75)',
+                      background: 'rgba(18, 20, 26, 0.75)',
                       position: 'relative'
                     }}
                   >
-                    {!isTrial && (
-                      <div
-                        style={{
-                          position: 'absolute',
-                          top: '12px',
-                          right: '12px',
-                          background: 'var(--primary)',
-                          color: 'white',
-                          fontSize: '0.68rem',
-                          fontWeight: 700,
-                          padding: '3px 12px',
-                          borderRadius: 'var(--radius-full)',
-                          fontFamily: 'var(--font-display)',
-                          letterSpacing: '0.05em',
-                          textTransform: 'uppercase'
-                        }}
-                      >
-                        Popular Pack
-                      </div>
-                    )}
+                    <div
+                      style={{
+                        position: 'absolute',
+                        top: '12px',
+                        right: '12px',
+                        background: 'var(--primary)',
+                        color: 'white',
+                        fontSize: '0.68rem',
+                        fontWeight: 700,
+                        padding: '3px 12px',
+                        borderRadius: 'var(--radius-full)',
+                        fontFamily: 'var(--font-display)',
+                        letterSpacing: '0.05em',
+                        textTransform: 'uppercase'
+                      }}
+                    >
+                      Popular Pack
+                    </div>
                     <div>
                       <h3 style={{ fontFamily: 'var(--font-display)', fontSize: '1.25rem', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '8px' }}>
                         {plan.name}
@@ -658,15 +654,14 @@ export const LandingPage = () => {
                     </div>
 
                     <Button
-                      variant={isTrial ? 'secondary' : 'primary'}
+                      variant="primary"
                       onClick={() => navigate('/auth', { state: { selectedPlanId: plan.id } })}
                       style={{ width: '100%' }}
                     >
-                      {isTrial ? 'Try Launch Drop' : 'Choose Package'}
+                      Choose Package
                     </Button>
                   </div>
-                );
-              })}
+              ))}
           </div>
         </div>
       </section>
@@ -680,17 +675,17 @@ export const LandingPage = () => {
         <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
           <Card hoverable={false} title="Where do I pick up my meal?">
             <p style={{ fontSize: '0.88rem', color: 'var(--text-secondary)', lineHeight: '1.5' }}>
-              All meals are dropped off at the designated **iDropFood Lobby Counter** at the office building lobby. Drivers cannot go to office floors due to security. You will receive a WhatsApp message once the drop is complete.
+              All meals are dropped off at the designated <strong>iDropFood Lobby Counter</strong> at the office building lobby. Drivers cannot go to office floors due to security. You will receive a WhatsApp message once the drop is complete.
             </p>
           </Card>
           <Card hoverable={false} title="What is the cutoff rule for scheduling or editing?">
             <p style={{ fontSize: '0.88rem', color: 'var(--text-secondary)', lineHeight: '1.5' }}>
-              All drops lock dynamically based on the cutoff time defined by the admin (defaulting to **8:00 PM local Karachi time the day before** the drop). After this cutoff, ingredients are prepped and kitchen work begins, so drops cannot be cancelled, modified, or refunded.
+              Orders close at <strong>8:00 PM Karachi time</strong> the day before your drop. Until then, you can change or cancel a scheduled drop from your dashboard, and the meal credit goes back to your balance. After the cutoff, the drop is locked because the kitchen starts preparing it.
             </p>
           </Card>
           <Card hoverable={false} title="Can I buy credits now and schedule them later?">
             <p style={{ fontSize: '0.88rem', color: 'var(--text-secondary)', lineHeight: '1.5' }}>
-              Yes! For Lite, Core, and Full packs, you can purchase the pack first (credits load to your balance upon payment approval) and allocate drops day-by-day. Trial Drop users must schedule their single meal immediately during checkout.
+              Yes. Buy a Lite, Core or Full pack first. Your credits load to your balance once an admin approves your payment receipt, and then you assign each drop to a Day or Night window.
             </p>
           </Card>
           <Card hoverable={false} title="How do I submit payment proof?">

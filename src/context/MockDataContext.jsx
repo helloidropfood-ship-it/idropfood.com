@@ -31,10 +31,9 @@ export const MockDataProvider = ({ children }) => {
 
     // Seed Plans (Packages)
     const seedPlans = [
-      { id: 'plan-trial', name: 'Trial Drop', description: 'Single meal to test the service. Perfect for shift trials.', meal_credits: 1, price: 450, validity_days: 7, active: true, display_order: 1 },
-      { id: 'plan-lite', name: 'Lite Pack', description: '3 meals per month. Fits once-a-week office schedules.', meal_credits: 3, price: 1300, validity_days: 30, active: true, display_order: 2 },
-      { id: 'plan-core', name: 'Core Pack', description: '8 meals per month. Ideal for twice-a-week drops.', meal_credits: 8, price: 3200, validity_days: 30, active: true, display_order: 3 },
-      { id: 'plan-full', name: 'Full Pack', description: '16 meals per month. Complete shift coverage for call center pros.', meal_credits: 16, price: 6000, validity_days: 30, active: true, display_order: 4 }
+      { id: 'plan-lite', name: 'Lite Pack', description: '3 meals per month. Fits once-a-week office schedules.', meal_credits: 3, price: 1300, validity_days: 30, active: true, display_order: 1 },
+      { id: 'plan-core', name: 'Core Pack', description: '8 meals per month. Ideal for twice-a-week drops.', meal_credits: 8, price: 3200, validity_days: 30, active: true, display_order: 2 },
+      { id: 'plan-full', name: 'Full Pack', description: '16 meals per month. Complete shift coverage for call center pros.', meal_credits: 16, price: 6000, validity_days: 30, active: true, display_order: 3 }
     ];
 
     // Seed Payment Settings
@@ -48,7 +47,7 @@ export const MockDataProvider = ({ children }) => {
       jazzcash_number: '0300-1234567',
       easypaisa_number: '0345-7654321',
       instruction_text: 'Transfer exact amount corresponding to your selected package. Include name or WhatsApp number in bank transfer description. Upload the screenshot once done.',
-      trial_drop_active: true,
+      trial_drop_active: false,
       launch_messaging: 'Special Launch Offer: Zero delivery fees for Shahrah-e-Faisal office employees!',
       contact_whatsapp: '0321-9876543'
     };

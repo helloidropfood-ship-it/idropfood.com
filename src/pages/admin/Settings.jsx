@@ -18,7 +18,6 @@ export const Settings = () => {
   const [jazzNumber, setJazzNumber] = useState('');
   const [epNumber, setEpNumber] = useState('');
   const [instructionText, setInstructionText] = useState('');
-  const [trialActive, setTrialActive] = useState(true);
   const [launchMessage, setLaunchMessage] = useState('');
   const [whatsapp, setWhatsapp] = useState('');
 
@@ -34,7 +33,6 @@ export const Settings = () => {
       setJazzNumber(paymentSettings.jazzcash_number || '');
       setEpNumber(paymentSettings.easypaisa_number || '');
       setInstructionText(paymentSettings.instruction_text || '');
-      setTrialActive(paymentSettings.trial_drop_active);
       setLaunchMessage(paymentSettings.launch_messaging || '');
       setWhatsapp(paymentSettings.contact_whatsapp || '');
     }
@@ -66,7 +64,6 @@ export const Settings = () => {
       jazzcash_number: jazzNumber,
       easypaisa_number: epNumber,
       instruction_text: instructionText,
-      trial_drop_active: trialActive,
       launch_messaging: launchMessage,
       contact_whatsapp: whatsapp
     });
@@ -92,52 +89,6 @@ export const Settings = () => {
       )}
 
       <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '32px' }}>
-        
-        {/* Trial Drop Feature Toggle */}
-        <Card title="Feature Toggles" subtitle="Control visibility of MVP scheduling options.">
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-            <div>
-              <strong style={{ fontSize: '0.95rem', color: 'var(--text-primary)' }}>Trial Drop Package Active</strong>
-              <p style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', marginTop: '2px' }}>
-                Toggle to enable/disable the 1-meal Trial Drop offer for new users.
-              </p>
-            </div>
-            <label style={{ display: 'flex', alignItems: 'center', cursor: 'pointer' }}>
-              <input
-                type="checkbox"
-                checked={trialActive}
-                onChange={(e) => setTrialActive(e.target.checked)}
-                style={{
-                  width: '50px',
-                  height: '26px',
-                  appearance: 'none',
-                  background: trialActive ? 'var(--primary)' : 'rgba(255,255,255,0.05)',
-                  border: '1px solid var(--border-color)',
-                  borderRadius: 'var(--radius-full)',
-                  position: 'relative',
-                  outline: 'none',
-                  cursor: 'pointer',
-                  transition: 'all 0.3s ease'
-                }}
-                className="toggle-switch-checkbox"
-              />
-              <style>{`
-                .toggle-switch-checkbox::before {
-                  content: '';
-                  position: absolute;
-                  top: 2px;
-                  left: ${trialActive ? '26px' : '2px'};
-                  width: 20px;
-                  height: 20px;
-                  border-radius: 50%;
-                  background: white;
-                  transition: all 0.3s cubic-bezier(0.1, 0.8, 0.2, 1);
-                }
-              `}</style>
-            </label>
-          </div>
-        </Card>
-
         {/* Bank Credentials */}
         <Card title="Manual Payment Gateways" subtitle="Bank accounts details displayed to users in the checkout portal.">
           <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>

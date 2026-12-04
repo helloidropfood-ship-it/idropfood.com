@@ -45,7 +45,7 @@ export const Dashboard = () => {
   const [successMessage, setSuccessMessage] = useState('');
   const [loadingCheckout, setLoadingCheckout] = useState(false);
   
-  // Dynamic slot selection during checkout (required for Trial Drop, optional for others)
+  // Dynamic slot selection during checkout (optional for all packs)
   const [preSelectedSlots, setPreSelectedSlots] = useState([]);
 
   // Retry Proof Upload states
@@ -162,21 +162,16 @@ export const Dashboard = () => {
   });
 
   const handleToggleCheckoutSlot = (slotId) => {
-    if (selectedPlan?.id === 'plan-trial') {
-      // Trial drop is only 1 meal, replace selection
-      setPreSelectedSlots([slotId]);
+    // Lite/Core/Full Pack: limit selection to max credits of the pack
+    if (preSelectedSlots.includes(slotId)) {
+      setPreSelectedSlots(preSelectedSlots.filter(id => id !== slotId));
     } else {
-      // Lite/Core/Full Pack: limit selection to max credits of the pack
-      if (preSelectedSlots.includes(slotId)) {
-        setPreSelectedSlots(preSelectedSlots.filter(id => id !== slotId));
-      } else {
-        if (preSelectedSlots.length >= selectedPlan.meal_credits) {
-          setCheckoutError(`You can pre-schedule a maximum of ${selectedPlan.meal_credits} meals matching this pack.`);
-          return;
-        }
-        setCheckoutError('');
-        setPreSelectedSlots([...preSelectedSlots, slotId]);
+      if (preSelectedSlots.length >= selectedPlan.meal_credits) {
+        setCheckoutError(`You can pre-schedule a maximum of ${selectedPlan.meal_credits} meals matching this pack.`);
+        return;
       }
+      setCheckoutError('');
+      setPreSelectedSlots([...preSelectedSlots, slotId]);
     }
   };
 
@@ -184,11 +179,6 @@ export const Dashboard = () => {
     e.preventDefault();
     if (!receiptFile) {
       setCheckoutError('Please upload a screenshot of your payment receipt.');
-      return;
-    }
-
-    if (selectedPlan.id === 'plan-trial' && preSelectedSlots.length === 0) {
-      setCheckoutError('Trial Drops require immediate date and shift scheduling. Please select 1 slot.');
       return;
     }
 
@@ -925,7 +915,7 @@ export const Dashboard = () => {
               />
             </div>
 
-            {/* Step 3: Hybrid model calendar selector (Trial requires immediate lock; others optional) */}
+            {/* Step 3: Hybrid model calendar selector (optional for all packs) */}
             <div
               style={{
                 background: 'rgba(255, 255, 255, 0.01)',
@@ -941,9 +931,7 @@ export const Dashboard = () => {
                 3. Choose drop dates:
               </h4>
               <p style={{ fontSize: '0.78rem', color: 'var(--text-muted)', lineHeight: '1.4' }}>
-                {selectedPlan.id === 'plan-trial' 
-                  ? '⚠️ Trial Drop requires immediate slot scheduling. Select 1 slot below.'
-                  : `Select up to ${selectedPlan.meal_credits} dates/shifts to reserve immediately. You can also leave them unscheduled and choose dates later.`}
+                {`Select up to ${selectedPlan.meal_credits} dates/shifts to reserve immediately. You can also leave them unscheduled and choose dates later.`}
               </p>
 
               <div style={{ display: 'flex', gap: '12px', overflowX: 'auto', padding: '8px 0' }}>

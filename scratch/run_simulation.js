@@ -95,23 +95,22 @@ async function main() {
 
   // Fetch plan IDs
   const plans = await runQuery('SELECT id, name FROM public.plans;');
-  const trialPlan = plans.find(p => p.name === 'Trial Drop');
   const litePlan = plans.find(p => p.name === 'Lite Pack');
 
-  if (!trialPlan || !litePlan) {
-    throw new Error('Required plans (Trial Drop, Lite Pack) are missing in the DB!');
+  if (!litePlan) {
+    throw new Error('Required plan (Lite Pack) is missing in the DB!');
   }
 
   // ----------------------------------------------------
-  // STEP 2: Simulation A (Trial Drop Flow)
+  // STEP 2: Simulation A (Lite Pack Flow)
   // ----------------------------------------------------
   console.log('\n----------------------------------------------------');
-  console.log('Simulation A: Trial Drop Flow (Past Cutoff + Delivered)');
+  console.log('Simulation A: Lite Pack Flow (Past Cutoff + Delivered)');
   console.log('----------------------------------------------------');
 
   const simASql = `
     DECLARE
-      v_trial_plan_id UUID := '${trialPlan.id}';
+      v_lite_plan_id UUID := '${litePlan.id}';
       v_window_id UUID;
       v_menu_item_id UUID;
       v_purchase_id UUID;
@@ -132,7 +131,7 @@ async function main() {
 
       -- Create purchase (proof_uploaded) as Customer 1
       INSERT INTO public.purchases (user_id, plan_id, total_credits, remaining_credits, payment_method, payment_status)
-      VALUES ('e0000000-0000-0000-0000-000000000001', v_trial_plan_id, 1, 0, 'Bank Transfer', 'proof_uploaded')
+      VALUES ('e0000000-0000-0000-0000-000000000001', v_lite_plan_id, 3, 0, 'Bank Transfer', 'proof_uploaded')
       RETURNING id INTO v_purchase_id;
 
       -- Create payment proof

@@ -28,7 +28,7 @@
 /**
  * @typedef {Object} Plan
  * @property {string} id - UUID primary key
- * @property {string} name - Package name (e.g. Trial Drop, Core Pack)
+ * @property {string} name - Package name (e.g. Core Pack)
  * @property {string} [description] - Plan description
  * @property {number} meal_credits - Meal counts in package
  * @property {number} price - Cost in local currency (PKR)
@@ -116,7 +116,7 @@
  * @property {string} [jazzcash_number] - Mobile wallet number
  * @property {string} [easypaisa_number] - Mobile wallet number
  * @property {string} [instruction_text] - Guide description
- * @property {boolean} trial_drop_active - Toggles trial pack availability
+ * @property {boolean} [trial_drop_active] - @deprecated Legacy trial pack flag (no longer used)
  * @property {string} [launch_messaging] - Global alert ticker text
  * @property {string} [contact_whatsapp] - Support channel link
  * @property {string} updated_at - Timestamp of latest changes
